@@ -10,6 +10,9 @@ var player : int = 0
 var energy : int = 0
 var max_energy : int = 4
 
+var explode_directions: Array[bool]
+##used for exporting to json and for AI API
+
 @onready var game: GameManager = get_tree().current_scene
 @onready var cycle_node : Sprite2D = get_node("Cycle")
 @onready var flying_blocks_container : Node2D = $"../../FlyingBlocksContainer"
@@ -21,11 +24,12 @@ var max_energy : int = 4
 	$BlockContainers/BlockContainer3,
 ]
 
-
 func set_block_containers(containers_to_show: Array[bool]) -> void:
 	
+	explode_directions = containers_to_show
+	
 	max_energy = 0
-		
+	
 	for i in range(containers_to_show.size() - 1, -1, -1):
 		if containers_to_show[i] == false:
 			var container: BlockContainer = block_container_nodes[i]
@@ -116,7 +120,8 @@ func to_dict() -> Dictionary:
 	return {
 		"is_blocked": is_blocked,
 		"player": player,
-		"energy": energy
+		"energy": energy,
+		"explode_directions": explode_directions
 	}
 
 func load_data_from_dict(dict: Dictionary) -> void:
@@ -143,6 +148,7 @@ func load_data_from_dict(dict: Dictionary) -> void:
 	is_blocked = dict.is_blocked
 	set_player(dict.player)
 	#energy = dict.energy
+	explode_directions = dict.explode_directions
 	
 	#print(game.players)
 
