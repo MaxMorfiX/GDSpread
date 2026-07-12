@@ -16,14 +16,13 @@ var blocked_cell_chance: float = 0.2
 @onready var previous_window: DisplayServer.WindowMode = DisplayServer.window_get_mode()
 @onready var current_window: DisplayServer.WindowMode = DisplayServer.window_get_mode()
 
-
-
 var players_count : int :
 	set(value):
 		players = create_players(value)
 	get:
 		return players.size()
 
+##Used as a parameter to pass into main game scene
 var resume_unfinished_game: bool = false
 
 func _init() -> void:

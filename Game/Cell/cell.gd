@@ -10,8 +10,8 @@ var player : int = 0
 var energy : int = 0
 var max_energy : int = 4
 
-var explode_directions: Array[bool]
 ##used for exporting to json and for AI API
+var explode_directions: Array[bool]
 
 @onready var game: GameManager = get_tree().current_scene
 @onready var cycle_node : Sprite2D = get_node("Cycle")
