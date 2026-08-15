@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3 uid="uid://cans7qido5nxg"]
+[gd_scene format=3 uid="uid://cans7qido5nxg"]
 
 [ext_resource type="Texture2D" uid="uid://qdcy2w7cavm1" path="res://Game/Block/block.png" id="1_dyv13"]
 [ext_resource type="Script" uid="uid://cx0x7tusythvx" path="res://Game/Block/block.gd" id="1_jmkqb"]
@@ -6,15 +6,15 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_pgixu"]
 size = Vector2(104, 104)
 
-[node name="block" type="Area2D"]
+[node name="block" type="Area2D" unique_id=580679244]
 script = ExtResource("1_jmkqb")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1858509154]
 self_modulate = Color(1, 0, 0, 1)
 texture_filter = 1
 texture = ExtResource("1_dyv13")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=132414579]
 shape = SubResource("RectangleShape2D_pgixu")
 
 [connection signal="area_entered" from="." to="." method="_on_area_entered"]

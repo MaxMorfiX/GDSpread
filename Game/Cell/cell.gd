@@ -65,13 +65,13 @@ func add_block(block: Block) -> void:
 	block_container_nodes[energy].add_child(block)
 	block.position = Vector2()
 	
-	energy+=1
-	
-	if energy == 1:
+	if energy == 0:
 		game.players[block.player].cells_occupied += 1
 	elif player != block.player:
 		game.players[block.player].cells_occupied += 1
 		game.players[player].cells_occupied -= 1
+	
+	energy+=1
 	
 	if energy == 1:
 		cycle_node.show()
@@ -151,6 +151,37 @@ func load_data_from_dict(dict: Dictionary) -> void:
 	explode_directions = dict.explode_directions
 	
 	#print(game.players)
+
+func get_data() -> CellData:
+	var cell_data: CellData = CellData.new()
+	
+	cell_data.is_blocked = is_blocked
+	cell_data.player = player
+	cell_data.energy = energy
+	cell_data.explode_directions = explode_directions
+	
+	return cell_data
+
+func load_data(data: CellData) -> void:
+	clear_block_containers()
+	
+	cycle_node.hide()
+	
+	energy = 0
+	
+	for i in range(data.energy):
+		
+		#print("i: " + str(i) + ", players: " + str(game.players))
+		
+		var block: Block = BlockScene.instantiate()
+		block.set_player(data.player)
+		
+		add_block(block)
+	
+	is_blocked = data.is_blocked
+	set_player(data.player)
+	#energy = data.energy
+	explode_directions = data.explode_directions
 
 func clear_block_containers() -> void:
 	for container in block_container_nodes:

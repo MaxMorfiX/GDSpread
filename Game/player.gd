@@ -1,3 +1,4 @@
+extends Resource
 class_name Player
 
 var color: Color = Color()

@@ -1,6 +1,17 @@
 extends Node
+class_name GameSaveManager
 
 var default_filepath: String = "user://gamesave.json"
+
+func save_game(game_data: GameData) -> void:
+	var game_save: GameSave = GameSave.new()
+	game_save.game_settings = GameSettings.get_data()
+	game_save.game_data = game_data
+	
+	ResourceSaver.save(game_save, default_filepath)
+
+func load_game() -> GameSave:
+	return ResourceLoader.load(default_filepath, "GameSave")
 
 func save_dict(dict: Dictionary, filepath: String = default_filepath) -> void:
 	
@@ -41,4 +52,5 @@ func _ready() -> void:
 func is_there_unfinished_game() -> bool:
 	var dict: Dictionary = load_dict()
 	#print('dict game state ', dict.game_state)
-	return dict.game_state != {}
+	#return dict.game_state != {}
+	return true

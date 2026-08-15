@@ -17,8 +17,8 @@ var paused: bool = false
 #const Cell = preload('res://Game/Cell/cell.tscn')
 var cells: Array[Cell]
 
-var curr_game_state: Dictionary = {}
-var last_game_state: Dictionary = {}
+var curr_game_state: GameData
+var last_game_state: GameData
 
 @onready var flying_blocks_container : Node2D = get_node('FlyingBlocksContainer')
 @onready var pause_menu : Control = get_node('CanvasLayer/PauseMenu')
@@ -28,11 +28,12 @@ var last_game_state: Dictionary = {}
 
 func _ready() -> void:
 	
-	#I do it because godot doesn't сopy players own objects
-	for player in GameSettings.players:
-		var ai: AI = null
-		if player.is_ai: ai = player.ai
-		players.append(Player.new(player.color, ai))
+	##I do it because godot doesn't сopy players own objects
+	#for player in GameSettings.players:
+		#var ai: AI = null
+		#if player.is_ai: ai = player.ai
+		#players.append(Player.new(player.color, ai))
+	players = GameSettings.players.duplicate()
 	
 	players.shuffle()
 	
@@ -42,16 +43,14 @@ func _ready() -> void:
 	leaderboard.load_players(players)
 	leaderboard.resize_background_properly()
 	
-	curr_game_state = get_curr_game_state_as_dict()
-	last_game_state = curr_game_state
-	
 	if GameSettings.resume_unfinished_game:
 		GameSettings.resume_unfinished_game = false
 		var loaded_dict: Dictionary = GamesaveManager.load_dict()
 		load_game_state_from_dict(loaded_dict.game_state)
 	
 	save_game_state()
-	save_game()
+	last_game_state = curr_game_state
+	GamesaveManager.save_game(get_data())
 	
 	handle_ai_move()
 
@@ -70,7 +69,7 @@ func _input(ev: InputEvent) -> void:
 	
 func cell_clicked() -> void:
 	state = State.EXPLOSIONS
-	last_game_state = curr_game_state
+	last_game_state = curr_game_state.duplicate_deep(0)
 	
 func _process(_delta: float) -> void:
 	handle_players()
@@ -107,7 +106,7 @@ func next_player() -> void:
 			next_player()
 	
 	save_game_state()
-	save_game()
+	GamesaveManager.save_game(get_data())
 	
 	var bg: TextureRect = get_tree().current_scene.get_node('BackgroundCanvas/Background')
 	
@@ -124,6 +123,8 @@ func handle_ai_move() -> void:
 	if players[curr_player].is_ai:
 		var click_pos: int = players[curr_player].ai.your_turn(curr_game_state, curr_player)
 		cells[click_pos].on_click()
+		#cells[1].on_click()
+		pass
 
 func check_can_player_place_a_block(pId: int) -> bool:
 	for cell in cells:
@@ -174,7 +175,7 @@ func handle_players() -> void:
 	if players_active < 2:
 		
 		game_ended = true
-		save_game()
+		GamesaveManager.save_game(get_data())
 		%GameWinMenu.win_player(last_player)
 
 func update_player_leaderboard() -> void:
@@ -191,32 +192,16 @@ func update_player_leaderboard() -> void:
 
 func undo() -> void:
 	
-	load_game_state_from_dict(last_game_state)
-	curr_game_state = last_game_state
-	save_game()
+	curr_game_state = last_game_state.duplicate_deep(0)
+	load_data(last_game_state)
+	GamesaveManager.save_game(get_data())
+	
+	handle_ai_move()
+	#TODO: create start_move() function and separate it from next_player()
 
 func save_game_state() -> void:
-	#last_game_state = curr_game_state
+	curr_game_state = get_data()
 	
-	curr_game_state = get_curr_game_state_as_dict()
-	
-	#print('last state =           ' + str(last_game_state))
-	#print('--------------------------------------------')
-	#print('current state =           ' + str(curr_game_stte))
-	#print('saving players =           ' + str(curr_game_state.players))
-
-func save_game() -> void:
-	
-	var dict_to_save: Dictionary = {
-		'game_state': curr_game_state,
-		'game_settings': GameSettings.to_dict()
-	}
-	
-	if game_ended or (curr_turn == 0 and curr_player == 0):
-		dict_to_save.game_state = {}
-	
-	GamesaveManager.save_dict(dict_to_save)
-
 func load_game_state_from_dict(game_state: Dictionary) -> void:
 	
 	state = State.PLAYER_MOVE
@@ -232,12 +217,7 @@ func load_game_state_from_dict(game_state: Dictionary) -> void:
 	curr_turn = game_state.curr_turn
 	
 	for i in range(game_state.players.size()):
-		#print_debug(players)
-		#print(game_state.players[i])
 		players[i] = Player.new(game_state.players[i].color)
-		#players[i] = Player.from_dict(game_state.players[i])
-		#players.append(Player.from_dict(game_state.players[i]))
-		#print_debug(Player.from_dict(game_state.players[i]))
 	
 	get_node('BackgroundCanvas/Background').self_modulate = saturate_player_color(players[curr_player].color)
 	
@@ -248,8 +228,8 @@ func load_game_state_from_dict(game_state: Dictionary) -> void:
 		
 		cell.load_data_from_dict(dict)
 	
-	curr_game_state = game_state
-	last_game_state = game_state
+	#curr_game_state = game_state
+	#last_game_state = game_state
 	
 	#print(players_array_into_dictionary_array(players))
 	#print_debug(players)
@@ -258,31 +238,53 @@ func load_game_state_from_dict(game_state: Dictionary) -> void:
 	
 	#print(players)
 
-func get_curr_game_state_as_dict() -> Dictionary:
+func get_data() -> GameData:
+	var data: GameData = GameData.new()
 	
-	return {
-		'curr_player': curr_player,
-		'curr_turn': curr_turn,
-		'players': players_array_into_dictionary_array(players),
-		'cells': cells_array_into_dictionary_array(cells)
-	}
+	data.curr_player = curr_player
+	data.curr_turn = curr_turn
+	data.players = players.duplicate_deep(0)
+	data.cells = cells_array_into_data_array(cells)
+	
+	return data
 
-func players_array_into_dictionary_array(players_arr: Array[Player]) -> Array[Dictionary]:
+func load_data(data: GameData) -> void:
 	
-	var ret_arr: Array[Dictionary] = []
+	state = State.PLAYER_MOVE
 	
-	for player in players_arr:
-		ret_arr.push_back(player.to_dict())
-		
-	return ret_arr
+	for child in flying_blocks_container.get_children():
+		child.queue_free()
+	
+	curr_player = data.curr_player
+	curr_turn = data.curr_turn
+	players = data.players
+	
+	get_node('BackgroundCanvas/Background').self_modulate = saturate_player_color(players[curr_player].color)
+	
+	reset_player_scores()
+	
+	load_cells_data(data.cells)
+	
+	leaderboard.load_players(players)
+	
 
-func cells_array_into_dictionary_array(cells_arr: Array[Cell]) -> Array[Dictionary]:
-	var ret_arr: Array[Dictionary] = []
+func reset_player_scores() -> void:
+	for player in players:
+		player.blocks_count = 0
+		player.cells_occupied = 0
+
+func cells_array_into_data_array(cells_arr: Array[Cell]) -> Array[CellData]:
+	var ret_arr: Array[CellData] = []
 	
 	for cell in cells_arr:
-		ret_arr.push_back(cell.to_dict())
+		ret_arr.push_back(cell.get_data())
 	
 	return ret_arr
+
+func load_cells_data(cells_data_arr: Array[CellData]) -> void:
+
+	for i in range(cells_data_arr.size()):
+		cells[i].load_data(cells_data_arr[i])
 
 #endregion
 
